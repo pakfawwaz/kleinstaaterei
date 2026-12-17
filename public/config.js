@@ -90,7 +90,10 @@ window.CONFIG = {
   cadetPrestige: { value: 4, min: 0, max: 20, step: 1 },            // prestige for founding a cadet line
 
   // ---- Dynasty ----
-  birthChance: { value: 0.28, min: 0, max: 1, step: 0.01 },         // yearly chance of a child for a married ruler 17-45
+  birthChance: { value: 0.28, min: 0, max: 1, step: 0.01 },         // yearly chance of a child for a married man of the house (or a reigning woman), 17-45
+  familyCap: { value: 30, min: 8, max: 80, step: 1 },              // living members of the house before only the ruler still has children
+  autoMatch: { value: 0.12, min: 0, max: 1, step: 0.01 },           // yearly chance a grown, unmarried man of the house marries a minor match by himself
+  autoMatchAge: { value: 22, min: 14, max: 40, step: 1 },           // age from which he does so (arrange a better match before)
   childDeath: { value: 0.025, min: 0, max: 0.1, step: 0.001 },      // yearly child death chance before 15 (falls with era)
   rulerDeathAge: { value: 0.0045, min: 0, max: 0.02, step: 0.0005 }, // extra death chance per year of age above 40
   marriageOfferChance: { value: 0.08, min: 0, max: 0.5, step: 0.01 },

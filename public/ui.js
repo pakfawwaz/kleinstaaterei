@@ -146,15 +146,11 @@ const UI = (() => {
       if (me.republic) return `<h2>The Republic</h2><div class="card">Head of state: <b>${esc(SIM.rulerName())}</b>, elected ${r && r.elected}. Elections every five years. No succession crises, no royal marriages.</div>`;
       const claim = me.ties.filter(id => s.states[id] && s.states[id].alive).sort((a, b) => SIM.provsOf(b).length - SIM.provsOf(a).length)[0];
       const big = SIM.bigEnough();
-      const fam = me.family.filter(p => p.alive && p.id !== me.ruler);
+      const fam = me.family.filter(p => p.alive && p.id !== me.ruler).sort((a, b) => SIM.kinDistance(a) - SIM.kinDistance(b) || a.born - b.born);
       // how each person stands to the ruler now on the throne (not to the one who fathered them)
       const ruler = SIM.ruler(), byId = id => me.family.find(q => q.id === id) || (ruler && ruler.id === id ? ruler : null);
-      const relOf = p => { const m = p.sex === 'm';
-        if (ruler && p.parent === ruler.id) return m ? 'son' : 'daughter';
-        if (ruler && ruler.parent !== null && ruler.parent !== undefined && p.parent === ruler.parent) return m ? 'brother' : 'sister';
-        const par = byId(p.parent); if (ruler && par && par.parent === ruler.parent && ruler.parent !== null) return m ? 'nephew' : 'niece';
-        return m ? 'kinsman' : 'kinswoman'; };
-      const wedOf = p => { const h = s.states[p.spouse] ? 'House of ' + s.states[p.spouse].house : p.spouse; return p.sex === 'm' ? `married to a lady of the ${esc(h)}` : `married into the ${esc(h)}`; };
+      const relOf = p => SIM.relation(p) || (p.sex === "m" ? "kinsman" : "kinswoman");
+      const wedOf = p => { if (!s.states[p.spouse]) return 'married to ' + esc(/^a lady/.test(p.spouse) ? p.spouse : 'a lady of a minor house'); const h = 'House of ' + s.states[p.spouse].house; return p.sex === 'm' ? `married to a lady of the ${esc(h)}` : `married into the ${esc(h)}`; };
       const partners = Object.values(s.states).filter(x => x.alive && x.house && x.id !== s.player && x.kind !== 'church' && x.kind !== 'city' && x.kind !== 'republic')
         .sort((a, b) => SIM.provsOf(b.id).length - SIM.provsOf(a.id).length).slice(0, 40);
       const marryRow = p => `<div class="row"><select id="marry${p.id}"><option value="">Choose a house...</option>${partners.map(x => `<option value="${x.id}">${esc(x.house)} of ${esc(x.name)} (${SIM.provsOf(x.id).length} prov., ${pct(SIM.marriageChance(x.id))})</option>`).join('')}</select><button data-act="marry" data-arg="${p.id}">Propose</button></div>`;
@@ -162,11 +158,11 @@ const UI = (() => {
         <div class="card"><div class="cardhead">${arms(myArms(), 34)}<div><b>${esc(SIM.rulerName())}</b>, aged ${r ? SIM.age(r) : '?'}<br>Spouse: ${r && r.spouse ? esc(s.states[r.spouse] ? 'House of ' + s.states[r.spouse].house : r.spouse) : 'unmarried'}</div></div>
         Legitimacy ${Math.round(me.legit)} ${bar(me.legit, 100, '#c89b3c')} · Rulers so far: ${me.rulers}
         ${r && !r.spouse && SIM.age(r) >= 14 ? marryRow(r) : ''}</div>
-        <div class="card ${h ? '' : 'warn'}"><b>Heir:</b> ${h ? `${esc(h.name)} (${h.sex === 'm' ? 'son' : 'daughter'}${h.parent !== r.id ? ', sibling' : ''}, ${SIM.age(h)})` : 'none. If the ruler dies now, the line is extinct.'}<br>
+        <div class="card ${h ? '' : 'warn'}"><b>Heir:</b> ${h ? `${esc(h.name)} (your ${esc(relOf(h))}, ${SIM.age(h)}${h.spouse ? '' : ', unmarried'})` : 'none. If the ruler dies now, the line is extinct.'}<br>
         <b>If the line ends:</b> ${claim ? `the House of ${esc(s.states[claim].house)} (${esc(s.states[claim].name)}, ${s.states[claim].offmap && !SIM.provsOf(claim).length ? "a crown outside the Empire" : SIM.provsOf(claim).length + " prov."}) would claim your lands.` : 'a distant cousin would succeed.'}<br>
         <b>Big enough to elect a new house:</b> ${big ? 'yes' : `no (needs ${tune.electMinProvinces} provinces or ${tune.electMinPrestige} prestige)`}</div>
         <h3>Family</h3>
-        ${fam.length ? fam.map(p => `<div class="card small"><b>${esc(p.name)}</b>, ${relOf(p)}, ${SIM.age(p)}${p.spouse ? ` · ${wedOf(p)}` : ''}${!p.spouse && SIM.age(p) >= 14 && SIM.age(p) <= 40 ? marryRow(p) : ''}</div>`).join('') : '<div class="sub">No living children or kin.</div>'}
+        ${fam.length ? fam.map(p => `<div class="card small"><b>${esc(p.name)}</b>, ${esc(relOf(p))}, ${SIM.age(p)}${h && p.id === h.id ? " · <b>heir</b>" : ""}${p.spouse ? ` · ${wedOf(p)}` : ''}${!p.spouse && SIM.age(p) >= 14 && SIM.age(p) <= 40 ? marryRow(p) : ''}</div>`).join('') : '<div class="sub">No living children or kin.</div>'}
         <h3>Marriage ties</h3>
         <div class="sub">A tie lets you inherit their lands if their line dies out, and lets them claim yours if your line dies first.</div>
         ${me.ties.filter(id => s.states[id] && s.states[id].alive).map(id => `<div class="row">${arms(s.states[id].arms)} ${esc(s.states[id].full)} (House of ${esc(s.states[id].house)}, ${SIM.provsOf(id).length} prov.)</div>`).join('') || '<div class="sub">None.</div>'}`;
@@ -258,8 +254,8 @@ const UI = (() => {
           <div class="row"><button class="small" data-act="elevate" ${ri.ok ? '' : 'disabled'}>${ri.imperial ? 'Petition the Emperor' : 'Proclaim'}: ${ri.next.state}</button></div>`
         : `<div class="sub" style="margin-top:6px">${esc(ri.why)}</div>`}</div>`;
       const rl = SIM.releaseInfo();
-      const release = `<div class="card"><b>Release a territory</b><div class="sub">Grant provinces to a younger son as a ${rl.rank ? esc(rl.rank.state) : 'lesser state'}, one rank below yours. His cadet line is your ally and comes home if either line dies out. You lose the provinces' taxes and men.</div>
-        ${rl.why ? `<div class="sub red" style="margin-top:4px">${esc(rl.why)}</div>` : `<div class="row"><select id="relSon">${rl.sons.map(p => `<option value="${p.id}">${esc(p.name)}, ${s.year - p.born}</option>`).join('')}</select></div>
+      const release = `<div class="card"><b>Release a territory</b><div class="sub">Grant provinces to a man of your house (a younger son, brother, nephew, uncle or cousin; never the heir) as a ${rl.rank ? esc(rl.rank.state) : 'lesser state'}, one rank below yours. The cadet line is your ally and comes home if either line dies out. You lose the provinces' taxes and men.</div>
+        ${rl.why ? `<div class="sub red" style="margin-top:4px">${esc(rl.why)}</div>` : `<div class="row"><select id="relSon">${rl.sons.map(p => `<option value="${p.id}">${esc(p.name)}, ${esc(SIM.relation(p))}, ${s.year - p.born}</option>`).join('')}</select></div>
           <div class="chips">${rl.provs.map(p => `<label class="chip"><input type="checkbox" class="relProv" value="${p.id}"> ${esc(p.name)} (dev ${p.dev})</label>`).join('')}</div>
           <div class="row"><button class="small" data-act="release">Install him as ${esc(rl.rank.t)}</button></div>`}</div>`;
       const def = SIM.defence();

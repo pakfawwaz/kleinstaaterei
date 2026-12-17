@@ -160,10 +160,12 @@ const SIM = (() => {
     if (st.me.republic) return { why: 'A republic has no princes to endow.' };
     if (S.rankLevel() < 1) return { why: 'A lordship is the lowest rank: there is nothing lower to release.' };
     const r = S.ruler(), heir = heirOf(), cap = st.states[st.player].capital;
-    const sons = st.me.family.filter(p => p.alive && p.sex === 'm' && r && p.parent === r.id && p !== heir && age(p) >= tune.cadetMinAge);
+    // sons first, then brothers, nephews, uncles and cousins: any grown man of the house but the heir
+    const sons = st.me.family.filter(p => p.alive && p.sex === 'm' && r && p !== r && p !== heir && age(p) >= tune.cadetMinAge)
+      .sort((a, b) => S.kinDistance(a) - S.kinDistance(b) || a.born - b.born);
     const provs = S.mine().filter(p => p.id !== cap);
-    const kids = st.me.family.filter(p => p.alive && p.sex === 'm' && r && p.parent === r.id).length;
-    const why = !provs.length ? 'You hold only your capital.' : !sons.length ? (kids ? `Your heir stays at court; a younger son must be ${tune.cadetMinAge} or older.` : 'Your ruler has no sons.') : null;
+    const kids = st.me.family.filter(p => p.alive && p.sex === 'm' && r && p !== r).length;
+    const why = !provs.length ? 'You hold only your capital.' : !sons.length ? (kids ? `Your heir stays at court; another man of the house must be ${tune.cadetMinAge} or older.` : 'There is no other man in the house.') : null;
     return { rank: rankBelow(), sons, provs, why };
   };
   /** Release provinces pids as a cadet state ruled by son sonId. */
@@ -177,11 +179,12 @@ const SIM = (() => {
       arms: st.me.quarters.length ? { ...me.arms, q: st.me.quarters.slice() } : me.arms, lang: me.lang, alive: true, rel: 80, tech: 0, exhaust: 0,
       color: PALETTE.find(c => !used.has(c)) || PALETTE[0], minor: true, cadet: true, vassalOf: st.player, founder: son.name, capital: provs[0].id };
     for (const p of provs) p.owner = id;
-    st.me.family = st.me.family.filter(p => p !== son);
+    const rel = S.relation(son), gone = new Set([son.id]); for (let k = 0; k < 6; k++) for (const p of st.me.family) if (gone.has(p.parent)) gone.add(p.id);
+    st.me.family = st.me.family.filter(p => !gone.has(p.id)); // he and his children found the cadet line
     if (!st.me.alliances.includes(id)) st.me.alliances.push(id); addTie(id);
     st.me.prestige += tune.cadetPrestige;
     hist(`${son.name} installed as ${rk.t} of ${name}: a cadet line of the House of ${st.me.house}`);
-    log('court', `${son.name} rides out to rule ${provs.map(p => p.name).join(', ')} as ${rk.t} of ${name}. The cadet line is your ally, and its lands return to you if it dies out.`, 'diplomacy');
+    log('court', `${son.name}, your ${rel}, rides out to rule ${provs.map(p => p.name).join(', ')} as ${rk.t} of ${name}. The cadet line is your ally, and its lands return to you if it dies out.`, 'diplomacy');
     S.dirty = true; return null;
   };
   function addTie(id) { if (!st.me.ties.includes(id)) st.me.ties.push(id); }
@@ -771,9 +774,24 @@ const SIM = (() => {
     const me = st.me; if (me.republic) { const r = S.ruler(); if (r && (st.year - (r.elected || st.year)) >= 5) { r.alive = false; electPresident(); } return; }
     const r = S.ruler();
     // births
-    if (r && r.alive && r.spouse && age(r) >= 17 && age(r) <= 45 && R() < tune.birthChance * (era() >= 4 ? 0.8 : 1)) {
-      const c = person(null, R() < 0.5 ? 'm' : 'f', st.year); c.parent = r.id;
-      log('birth', `A ${c.sex === 'm' ? 'son' : 'daughter'}, ${c.name}, is born to ${r.name}.`, 'court');
+    // every married man of the house has children (and a reigning woman), so the line branches: grandsons, nephews, cousins
+    const living = me.family.filter(p => p.alive).length;
+    for (const p of me.family.slice()) {
+      if (!p.alive || !p.spouse || age(p) < 17 || age(p) > 45 || (p.sex !== 'm' && p !== r)) continue;
+      if (p !== r && living >= tune.familyCap) continue;
+      if (R() < tune.birthChance * (era() >= 4 ? 0.8 : 1)) {
+        const c = person(null, R() < 0.5 ? 'm' : 'f', st.year); c.parent = p.id;
+        log('birth', `A ${c.sex === 'm' ? 'son' : 'daughter'}, ${c.name}, is born to ${p === r ? p.name : `${p.name} (your ${S.relation(p)})`}.`, 'court');
+      }
+    }
+    // grown men of the house find wives of their own if no grand match is made for them
+    for (const p of me.family) if (p.alive && p.sex === 'm' && !p.spouse && age(p) >= tune.autoMatchAge && age(p) <= 50 && R() < tune.autoMatch) {
+      p.spouse = 'a lady of a minor house'; log('court', `${p.name}${p === r ? '' : ` (your ${S.relation(p)})`} marries a lady of a minor house.`, 'court');
+    }
+    // forget the dead who have no living descendants (the ruler's own forebears stay)
+    if (st.year % 10 === 0) {
+      const keep = new Set(); for (const p of me.family) if (p.alive || p.id === me.ruler) for (let x = p, k = 0; x && k < 40; k++) { keep.add(x.id); x = byId(x.parent); }
+      me.family = me.family.filter(p => keep.has(p.id));
     }
     // deaths
     const cd = tune.childDeath * [1, 0.9, 0.8, 0.6, 0.35, 0.15, 0.04][era()];
@@ -788,14 +806,54 @@ const SIM = (() => {
       }
     }
   }
+  // ---- The house: succession down the eldest line ----
+  const kidsOf = id => st.me.family.filter(p => p.parent === id).sort((a, b) => a.born - b.born || a.id - b.id);
+  /** First living heir in the line of person id (eldest first; a dead child's line before the next child), skipping subtree skip. */
+  function firstInLine(id, males, skip) {
+    for (const k of kidsOf(id)) {
+      if (k.id === skip || k.id === st.me.ruler) continue;
+      if (males && k.sex !== 'm') continue;
+      if (k.alive) return k;
+      const d = firstInLine(k.id, males, skip); if (d) return d;
+    }
+    return null;
+  }
+  /** Male-line primogeniture with representation: the ruler's sons and their sons, then brothers and nephews, then uncles and cousins; only then a woman of the house. */
   function heirOf() {
-    const r = S.ruler(); const kids = me => me.family.filter(p => p.alive && p.parent === (r && r.id));
-    let c = kids(st.me).sort((a, b) => (a.sex === 'm' ? 0 : 1) - (b.sex === 'm' ? 0 : 1) || a.born - b.born);
-    if (c.length) return c[0];
-    const sibs = st.me.family.filter(p => p.alive && r && p.parent === r.parent && p.parent !== null && p.id !== r.id).sort((a, b) => (a.sex === 'm' ? 0 : 1) - (b.sex === 'm' ? 0 : 1) || a.born - b.born);
-    return sibs[0] || null;
+    const r = S.ruler(); if (!r) return null;
+    for (const males of [true, false]) {
+      let h = firstInLine(r.id, males, null); if (h) return h;
+      for (let prev = r, a = r.parent; a !== null && a !== undefined; ) {
+        h = firstInLine(a, males, prev.id); if (h) return h;
+        const ap = byId(a); if (!ap) break; prev = ap; a = ap.parent;
+      }
+    }
+    return null;
   }
   S.heir = heirOf;
+  /** How person p stands to the ruler on the throne: son, grandson, brother, nephew, uncle, cousin... */
+  /** Generations from the ruler up to the nearest shared forebear (i) and from p up to it (j); null if unrelated. */
+  function kin(p) {
+    const r = S.ruler(); if (!r || !p) return null;
+    const up = q => { const out = []; for (let x = q, k = 0; x && k < 40; k++) { out.push(x.id); x = byId(x.parent) || (x.parent !== null && x.parent !== undefined ? { id: x.parent, parent: null } : null); } return out; };
+    const ra = up(r), pa = up(p); const i = ra.findIndex(id => pa.includes(id)); if (i < 0) return null;
+    return { i, j: pa.indexOf(ra[i]) };
+  }
+  /** Closeness for sorting the court: 0 the ruler, 1 children and parents, 2 siblings and grandchildren... */
+  S.kinDistance = p => { const k = kin(p); return k ? k.i + k.j : 99; };
+  /** How person p stands to the ruler on the throne: son, grandson, brother, nephew, uncle, cousin, second cousin once removed... */
+  S.relation = function (p) {
+    const r = S.ruler(); if (!r || !p) return ''; if (p.id === r.id) return 'ruler';
+    const k = kin(p), m = p.sex === 'm'; if (!k) return m ? 'kinsman' : 'kinswoman';
+    const { i, j } = k, great = n => 'great-'.repeat(Math.max(0, n));
+    if (i === 0) return j === 1 ? (m ? 'son' : 'daughter') : `${great(j - 2)}grand${m ? 'son' : 'daughter'}`;
+    if (j === 0) return i === 1 ? (m ? 'father' : 'mother') : `${great(i - 2)}grand${m ? 'father' : 'mother'}`;
+    if (i === 1) return j === 1 ? (m ? 'brother' : 'sister') : `${great(j - 3)}${j >= 3 ? 'grand' : ''}${m ? 'nephew' : 'niece'}`;
+    if (j === 1) return `${great(i - 3)}${i >= 3 ? 'grand' : ''}${m ? 'uncle' : 'aunt'}`;
+    const deg = Math.min(i, j) - 1, rem = Math.abs(i - j);
+    if (deg > 4 || rem > 3) return m ? 'kinsman' : 'kinswoman';
+    return `${['', '', 'second ', 'third ', 'fourth '][deg]}cousin${rem ? ` ${['once', 'twice', 'three times'][rem - 1]} removed` : ''}`;
+  };
   function succession() {
     const me = st.me, h = heirOf();
     if (h) {
@@ -919,7 +977,7 @@ const SIM = (() => {
     return n;
   }
   function revive(id, test, full, name) { const s = st.states[id]; if (!s || id === st.player) return 0; const n = moveProvs(test, id); if (n) { s.full = full; if (name) s.name = name; s.vassalOf = null; } return n; }
-  function retitle(id, full, name, house) { const s = st.states[id]; if (!s || !s.alive) return; s.full = full; if (name) s.name = name; if (house) s.house = house; }
+  function retitle(id, full, name, house) { const s = st.states[id]; if (!s || !s.alive) return; s.full = full; if (name) s.name = name; if (house) s.house = house; if (id === st.player) { const m = full.match(RANK_STATE_WORD), rk = m && RANKS.find(x => x.state === m[1]); if (rk && rk.lvl > S.rankLevel()) st.me.titleRank = rk.t; } }
   function news(title, text) { queue('founding', { t: title, x: text }); }
   const ITALIAN = ['mil', 'gen', 'flo', 'sie', 'luc', 'pis', 'pap', 'fer', 'cra', 'mal', 'gon', 'mon', 'sca', 'ven'];
   function foundings(y) {
