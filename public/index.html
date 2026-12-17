@@ -1,0 +1,514 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Is surviving as a small state, through marriage, patrons and armies that can turn on you, tense and readable over centuries of one-year turns? -->
+<!-- Date: 2026-12-10 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kleinstaaterei</title>
+<meta name="claude:search" content="A turn-based state-building strategy game: keep a small German principality alive from 1356 to the present day through marriages, ministries, armies, diplomacy, research and colonies. Played on a generated map of the Holy Roman Empire that ages from illuminated parchment to a modern printed map, with painted coats of arms. A grand-strategy survival game in the vein of dynasty simulators."><style>
+  html, body { margin: 0; height: 100%; background: #1d1712; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; }
+  canvas { display: block; position: absolute; }
+  #ui { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; pointer-events: none;
+    --bg: #efe2bf; --bg2: #e4d3a8; --ink: #2e2116; --mute: #6b5a45; --accent: #8e1b24; --gold: #b8892a; --line: #b9a37a; --font: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    font-family: var(--font); color: var(--ink); font-size: 13px; }
+  #ui.s1 { --bg: #f2ead5; --bg2: #e8dcbc; --line: #bfae8a; --font: Georgia, "Times New Roman", serif; }
+  #ui.s2 { --bg: #f1e7cf; --bg2: #e6d8b8; --accent: #7d1f2a; --font: Georgia, "Times New Roman", serif; }
+  #ui.s3 { --bg: #f7f6f2; --bg2: #ecebe6; --ink: #22252a; --mute: #636a73; --accent: #a3202b; --gold: #b08a2e; --line: #d3d1ca; --font: "Segoe UI", Arial, sans-serif; }
+  #ui > * { pointer-events: auto; }
+  #ui.hidden > * { display: none !important; }
+  #credits.hidden { display: none !important; } #ui.hidden > #credits:not(.hidden) { display: block !important; }
+  #credits { position: absolute; left: 90px; top: 40px; width: 1100px; height: 640px; box-sizing: border-box; padding: 16px 22px; background: linear-gradient(var(--bg), var(--bg2)); border: 2px solid var(--gold); box-shadow: 0 0 0 1px var(--accent), 0 8px 30px rgba(0,0,0,0.45); overflow-y: auto; z-index: 50; }
+  #credits h2 { margin: 0 0 4px; color: var(--accent); font-size: 22px; } #credits p { margin: 4px 0 10px; color: var(--mute); }
+  #credits .cl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 18px; } #credits .cr { display: flex; gap: 8px; align-items: center; font-size: 11.5px; line-height: 1.25; border-bottom: 1px dotted var(--line); padding: 3px 0; }
+  #credits .cr img { width: 26px; height: 30px; object-fit: contain; flex: none; } #credits a { color: var(--accent); } #credits .x { position: sticky; top: 0; float: right; }
+  #top { position: absolute; left: 0; top: 0; width: 1280px; height: 48px; box-sizing: border-box; padding: 6px 10px; display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(var(--bg), var(--bg2)); border-bottom: 2px solid var(--gold); box-shadow: 0 1px 0 var(--accent); }
+  #top .who { min-width: 230px; } #top .sname { font-weight: bold; font-size: 15px; } #top .rname { font-size: 12px; color: var(--mute); }
+  #top .when { text-align: center; min-width: 92px; } #top .yr { font-size: 22px; font-weight: bold; line-height: 1; } #top .era { font-size: 11px; color: var(--mute); }
+  #top .stats { display: flex; gap: 12px; flex: 1; flex-wrap: wrap; font-size: 12px; } .stat b { color: var(--mute); font-weight: normal; }
+  .bar { display: inline-block; width: 34px; height: 5px; background: rgba(0,0,0,0.12); margin-left: 3px; vertical-align: middle; } .bar i { display: block; height: 100%; }
+  button { font-family: var(--font); font-size: 13px; color: var(--ink); background: var(--bg2); border: 1px solid var(--line); border-radius: 3px; padding: 4px 9px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); } button:disabled { opacity: 0.45; cursor: default; }
+  button.small { font-size: 12px; padding: 2px 7px; margin: 2px 3px 2px 0; } button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.danger { color: var(--accent); } button.endyear { background: var(--accent); color: #fff; font-weight: bold; padding: 7px 14px; border-color: var(--gold); }
+  button.auto.on { background: var(--gold); color: #fff; }
+  select, input { font-family: var(--font); font-size: 12px; background: #fffaf0; border: 1px solid var(--line); color: var(--ink); max-width: 100%; }
+  #side { position: absolute; left: 840px; top: 48px; width: 440px; height: 672px; box-sizing: border-box; background: var(--bg); border-left: 2px solid var(--gold); display: flex; flex-direction: column; }
+  #side .tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 5px 6px; border-bottom: 1px solid var(--line); background: var(--bg2); }
+  .tab { font-size: 12.5px; padding: 3px 7px; position: relative; } .badge { display: inline-block; margin-left: 4px; background: var(--accent); color: #fff; border-radius: 7px; font-size: 10.5px; padding: 0 5px; }
+  #side .body { flex: 1; overflow-y: auto; padding: 8px 12px 30px; }
+  .msg { background: #fff4d6; border-bottom: 1px solid var(--gold); padding: 5px 12px; font-size: 12.5px; }
+  h1 { font-size: 30px; margin: 6px 0; text-align: center; } h2 { font-size: 19px; margin: 4px 0 4px; color: var(--accent); } h3 { font-size: 14px; margin: 12px 0 4px; border-bottom: 1px solid var(--line); color: var(--ink); }
+  .sub { color: var(--mute); font-size: 12px; } .center { text-align: center; } .red { color: #a3202b; } .good { color: #3d6b2f; }
+  .card { background: rgba(255,255,255,0.35); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; margin: 5px 0; } .card.small { padding: 4px 7px; } .card.warn { border-color: var(--accent); background: rgba(163,32,43,0.06); } .card.focus, .site.focus { outline: 2px solid var(--gold); }
+  .cardhead { display: flex; gap: 8px; align-items: center; } .row { margin: 3px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+  .logline { padding: 3px 0; border-bottom: 1px dotted var(--line); font-size: 12.5px; } .logline.decide { font-weight: bold; } .logline .kind { display: inline-block; min-width: 76px; color: var(--mute); font-weight: normal; font-size: 11.5px; }
+  a[data-act] { color: var(--accent); cursor: pointer; text-decoration: underline; font-size: 12px; margin-left: 4px; }
+  .hist { font-size: 12px; color: var(--mute); padding: 1px 0; } .alerts label { display: inline-block; width: 32%; font-size: 12px; }
+  .task { padding: 3px 0; border-bottom: 1px dotted var(--line); font-size: 12.5px; } .task.lack b { color: var(--accent); } .fit { font-size: 11.5px; color: #3d6b2f; }
+  .chips { margin: 3px 0; } .chip { display: inline-block; background: var(--bg2); border: 1px solid var(--line); border-radius: 9px; padding: 0 7px; margin: 1px 3px 1px 0; font-size: 12px; } .chip.res { text-transform: capitalize; }
+  .force .fname { font-weight: bold; font-size: 13px; width: 250px; background: transparent; border: 0; border-bottom: 1px dashed var(--line); } .ech { background: var(--accent); color: #fff; padding: 1px 7px; border-radius: 3px; font-size: 12px; }
+  .bns { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .bn { display: flex; gap: 4px; width: 196px; font-size: 11.5px; background: rgba(255,255,255,0.4); border: 1px solid var(--line); padding: 2px; } .bn img { width: 48px; height: 44px; } .bn select { width: 120px; font-size: 11px; }
+  .slider { margin: 6px 0; } .slider input { width: 100%; } .ledger { display: flex; justify-content: space-between; font-size: 12.5px; } hr { border: 0; border-top: 1px solid var(--line); }
+  .prov { padding: 3px 0; border-bottom: 1px dotted var(--line); font-size: 12.5px; } .site { padding: 3px 0; font-size: 12.5px; border-bottom: 1px dotted var(--line); }
+  .score { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 4px; } .track { flex: 1; height: 8px; background: linear-gradient(90deg, #b0242c55, #ddd 50%, #3d6b2f55); position: relative; border: 1px solid var(--line); } .track i { position: absolute; top: -3px; width: 4px; height: 14px; background: var(--ink); margin-left: -2px; }
+  .forecast { font-size: 12.5px; margin: 4px 0; padding: 4px 6px; background: rgba(184,137,42,0.12); }
+  img.arms { vertical-align: middle; }
+  #modal, #end { display: none; position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: rgba(20,14,8,0.45); }
+  .ev { position: absolute; left: 340px; top: 90px; width: 600px; max-height: 540px; overflow-y: auto; box-sizing: border-box; padding: 18px 22px; background: var(--bg); border: 3px double var(--gold); box-shadow: 0 6px 30px rgba(0,0,0,0.5); }
+  .ev p { font-size: 15px; line-height: 1.45; } .evhead { display: flex; gap: 12px; align-items: center; } .evyear { color: var(--mute); font-size: 12px; }
+  .ev.war { border: 4px double #a2231d; box-shadow: 0 0 0 4px rgba(162,35,29,.25), 0 10px 40px rgba(0,0,0,.45); } .ev.war h2 { color: #a2231d; letter-spacing: .02em; } .warbanner { margin: -18px -22px 12px; padding: 6px 22px; background: #a2231d; color: #fff3df; font-weight: bold; letter-spacing: .2em; text-transform: uppercase; font-size: 12px; }
+  .choice { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 8px 10px; font-size: 14px; } .choice span { color: var(--mute); font-size: 12.5px; }
+  #end .ev { text-align: center; } .chron { text-align: left; max-height: 160px; overflow-y: auto; }
+  #inspector { display: none; position: absolute; left: 10px; top: 568px; width: 300px; box-sizing: border-box; padding: 7px 9px; background: var(--bg); border: 1px solid var(--gold); box-shadow: 0 2px 8px rgba(0,0,0,0.3); font-size: 12.5px; }
+  #inspector .close { position: absolute; right: 8px; top: 4px; }
+  #mapbtns { position: absolute; left: 10px; top: 56px; display: flex; gap: 4px; } #mapbtns button { font-size: 12px; padding: 3px 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+  #tip { display: none; position: absolute; pointer-events: none !important; background: var(--bg); border: 1px solid var(--line); padding: 3px 7px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+  #choose { display: none; position: absolute; left: 0; top: 0; width: 1280px; height: 720px; box-sizing: border-box; padding: 14px 30px; background: radial-gradient(circle at 50% 40%, var(--bg), var(--bg2)); }
+  #choose .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  .rcard { display: flex; gap: 10px; padding: 9px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255,255,255,0.35); cursor: pointer; min-height: 132px; box-sizing: border-box; }
+  .rcard.on, .rcard:hover { border: 2px solid var(--accent); background: rgba(255,250,235,0.8); } .rcard .sname { color: var(--accent); font-size: 13px; } .rcard .blurb { font-size: 12px; margin-top: 3px; line-height: 1.3; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui" class="hidden">
+  <div id="top"></div>
+  <div id="side"></div>
+  <div id="mapbtns"></div>
+  <div id="inspector"></div>
+  <div id="tip"></div>
+  <div id="choose"></div>
+  <div id="modal"></div>
+  <div id="end"></div>
+  <div id="credits" class="hidden"></div>
+</div>
+<script src="config.js"></script>
+<script src="assets/arms.js"></script>
+<script src="data.js"></script>
+<script>
+'use strict';
+// ---- Built to be checked ----------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
+const STEP = 1 / 60;            // simulation step in seconds
+const W = 1280, H = 720;        // logical size
+const PIXEL = false;
+const FONT = '"Palatino Linotype", "Book Antiqua", Georgia, serif';
+const TITLE = 'Kleinstaaterei';
+const CONTROLS = ['Mouse: click provinces, panels and buttons; drag and wheel to move the map', 'Space: end the year   ·   A: auto-advance   ·   1-9: panels', 'O: overseas chart   ·   Arrows, + and -: move and zoom   ·   M: mute'];
+const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 };
+const CHEAP = params.get('render') === 'cheap';
+let seed;
+function rng() { // mulberry32; every gameplay random call reads this, never Math.random
+  seed = (seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const events = [];
+
+// ---- Screen ---------------------------------------------------------------------------
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const uiEl = document.getElementById('ui');
+let SCALE = 1, OFFX = 0, OFFY = 0;
+function fit() {
+  const k = Math.min(innerWidth / W, innerHeight / H); SCALE = k;
+  const r = k * (devicePixelRatio || 1);
+  canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
+  canvas.style.width = Math.round(W * k) + 'px'; canvas.style.height = Math.round(H * k) + 'px';
+  OFFX = Math.max(0, Math.floor((innerWidth - W * k) / 2)); OFFY = Math.max(0, Math.floor((innerHeight - H * k) / 2));
+  canvas.style.left = OFFX + 'px'; canvas.style.top = OFFY + 'px';
+  uiEl.style.left = OFFX + 'px'; uiEl.style.top = OFFY + 'px'; uiEl.style.transform = `scale(${k})`;
+  ctx.setTransform(r, 0, 0, r, 0, 0); ctx.imageSmoothingEnabled = true;
+}
+addEventListener('resize', fit); fit();
+function clear(c) { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); }
+function text(s, x, y, size, c, align = 'center', font = FONT) {
+  ctx.fillStyle = c; const st = font.match(/^(italic|bold|italic bold) /); ctx.font = st ? `${st[1]} ${size}px ${font.slice(st[0].length)}` : `${size}px ${font}`; ctx.textAlign = align;
+  ctx.textBaseline = 'middle'; ctx.fillText(s, x, y);
+}
+
+// ---- Input ------------------------------------------------------------------------------
+const down = new Set(), hit = new Set();
+const pressed = code => hit.has(code);
+addEventListener('keydown', e => {
+  startAudio();
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT') return; // typing a name is not a command
+  if (!e.repeat) { down.add(e.code); hit.add(e.code); }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => down.delete(e.code));
+addEventListener('pointerdown', () => startAudio());
+addEventListener('blur', () => down.clear());
+
+// ---- Audio: started on first input, mute on M --------------------------------------------
+let audio = null, muted = false;
+function startAudio() {
+  if (!audio) {
+    const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
+    const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
+    out.connect(ac.destination); audio = { ac, out };
+  }
+  if (audio.ac.state === 'suspended') audio.ac.resume();
+}
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+addEventListener('tune', () => setMuted(muted));
+function tone(freq, dur, type = 'square', vol = 0.3) {
+  if (!audio || muted) return;
+  const t = audio.ac.currentTime, o = audio.ac.createOscillator(), g = audio.ac.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
+}
+const SFX = {
+  year: () => { tone(392, 0.5, 'sine', 0.12); setTimeout(() => tone(523, 0.7, 'sine', 0.09), 90); },
+  event: () => { tone(659, 0.35, 'triangle', 0.14); setTimeout(() => tone(880, 0.5, 'triangle', 0.1), 120); },
+  war: () => { tone(110, 0.6, 'sawtooth', 0.12); setTimeout(() => tone(98, 0.8, 'sawtooth', 0.1), 200); },
+  click: () => tone(700, 0.05, 'square', 0.04),
+};
+</script>
+<script src="map.js"></script>
+<script src="art.js"></script>
+<script src="sim.js"></script>
+<script src="ui.js"></script>
+<script>
+'use strict';
+// ---- The game ---------------------------------------------------------------------------
+const MAPVIEW = { x: 0, y: 48, w: 840, h: 672 };
+const cam = { x: 435, y: 450, z: 0.75 }, chartCam = { x: 720, y: 270, z: 0.6 };
+let scene, state, autoOn = false, autoT = 0, hover = -1, hoverSite = null, drag = null, lastStyle = -1;
+const SAVE_KEY = 'kleinstaaterei-save-v3';
+
+function reset() {
+  seed = Number(params.get('seed')) || CONFIG.seed;
+  state = { t: 0, score: 0, gained: '' };
+}
+function ensureMap() { if (!MAP.built) MAP.build(Number(params.get('seed')) || CONFIG.seed); }
+function provCountOf(id) { return STATES.find(x => x.id === id).size; }
+function startGame(pid) {
+  reset(); ensureMap();
+  state = SIM.newGame(pid); SIM.dirty = true;
+  const cap = MAP.provinces[state.states[pid].capital];
+  cam.x = cap.cx; cam.y = cap.cy; cam.z = params.get('zoom') ? Number(params.get('zoom')) : 1.7; UI.tab = 'year'; UI.sel = null; UI.chart = false; autoOn = false;
+  scene = 'play'; showUI(); UI.refresh(); SFX.event();
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ st: SIM.get(), seed, mapSeed: Number(params.get('seed')) || CONFIG.seed })); } catch (e) { /* storage full or blocked: play on */ } }
+function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+function loadSave() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!d) return false;
+    MAP.build(d.mapSeed); SIM.set(d.st); state = d.st; seed = d.seed; SIM.dirty = true;
+    const cap = MAP.provinces[state.states[state.player].capital]; cam.x = cap.cx; cam.y = cap.cy; cam.z = 1.4;
+    scene = state.over ? 'over' : 'play'; showUI(); UI.refresh(); UI.renderEnd(); return true;
+  } catch (e) { return false; }
+}
+function showUI() {
+  uiEl.classList.toggle('hidden', !(scene === 'play' || scene === 'choose' || scene === 'over'));
+  for (const id of ['top', 'side', 'mapbtns']) document.getElementById(id).style.display = scene === 'play' || scene === 'over' ? '' : 'none';
+  document.getElementById('choose').style.display = scene === 'choose' ? 'block' : 'none';
+  if (scene !== 'over') document.getElementById('end').style.display = 'none';
+}
+function endYear() {
+  const s = SIM.get(); if (!s || s.over || s.pending.length) return false;
+  const ok = SIM.endYear(); if (!ok) return false;
+  SFX.year(); if (s.pending.length) SFX.event(); if (s.log.some(l => l.kind === 'war' && l.decide)) SFX.war();
+  events.push({ type: 'year', year: s.year });
+  if (s.over) { scene = 'over'; autoOn = false; UI.renderEnd(); }
+  save(); UI.msg = ''; UI.refresh();
+  return true;
+}
+function stopAuto() {
+  const s = SIM.get(); if (s.pending.length || s.over) return true;
+  return s.log.some(l => l.decide && s.alerts[l.kind === 'birth' ? 'birth' : l.kind === 'court' || l.kind === 'death' ? 'death' : l.kind === 'event' ? 'money' : l.kind] !== false);
+}
+window.GAMEHOOK = {
+  get auto() { return autoOn; },
+  endYear() { endYear(); },
+  toggleAuto() { autoOn = !autoOn; autoT = 0; },
+  zoom(f) { const c = UI.chart ? chartCam : cam; c.z = Math.max(0.4, Math.min(5, c.z * f)); },
+  start(pid) { startGame(pid); },
+  restart() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } reset(); scene = 'choose'; showUI(); UI.renderChoose(provCountOf); },
+  afterChoice() { const s = SIM.get(); if (s.over) { scene = 'over'; UI.renderEnd(); } save(); },
+};
+
+// ---- Drawing the map -------------------------------------------------------------------
+const armsCanvas = new Map();
+function armsImg(a, w, h) {
+  const k = JSON.stringify(a) + w + "/" + ART.version; if (armsCanvas.has(k)) return armsCanvas.get(k);
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const g = c.getContext('2d'); g.scale(2, 2); ART.drawArms(g, a, 1, 1, w - 2, h - 2); armsCanvas.set(k, c); return c;
+}
+function colorOfProv(id) {
+  const s = SIM.get(), p = s.provinces[id], o = s.states[p.owner];
+  if (p.owner === s.player) return '#a3202b';
+  if (o.vassalOf && s.states[o.vassalOf]) return s.states[o.vassalOf].color;
+  if (s.me.overlord && s.me.overlord.id === p.owner) return '#c89b3c';
+  return o.color;
+}
+function rebuildPolitical() {
+  const s = SIM.get(), st = mapStyleOf(s.year);
+  const mineSet = new Set(SIM.mine().map(p => p.id));
+  // threat: the border provinces of everyone at war with you, hatched red
+  const threat = new Set(); for (const w of s.me.wars) for (const p of SIM.border(w.enemy, s.player)) threat.add(p.id);
+  MAP.renderPolitical(st, colorOfProv, id => s.provinces[id].owner, mineSet, threat);
+  SIM.dirty = false; lastStyle = st;
+}
+function w2s(x, y, c = cam) { return [MAPVIEW.x + MAPVIEW.w / 2 + (x - c.x) * c.z, MAPVIEW.y + MAPVIEW.h / 2 + (y - c.y) * c.z]; }
+function s2w(x, y, c = cam) { return [(x - MAPVIEW.x - MAPVIEW.w / 2) / c.z + c.x, (y - MAPVIEW.y - MAPVIEW.h / 2) / c.z + c.y]; }
+function drawMap() {
+  const s = SIM.get(), sty = mapStyleOf(s.year), ink = MAP.STYLES[sty].ink, font = MAP.STYLES[sty].font;
+  if (SIM.dirty || sty !== lastStyle) rebuildPolitical();
+  ctx.save(); ctx.beginPath(); ctx.rect(MAPVIEW.x, MAPVIEW.y, MAPVIEW.w, MAPVIEW.h); ctx.clip();
+  ctx.fillStyle = MAP.STYLES[sty].sea; ctx.fillRect(MAPVIEW.x, MAPVIEW.y, MAPVIEW.w, MAPVIEW.h);
+  if (UI.chart) { drawChart(s, sty, ink, font); ctx.restore(); drawFrame(sty, ink, font, true); return; }
+  ctx.save(); ctx.translate(MAPVIEW.x + MAPVIEW.w / 2, MAPVIEW.y + MAPVIEW.h / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
+  MAP.draw(ctx, sty);
+  // hover and selection
+  ctx.lineWidth = 2.2 / cam.z;
+  if (hover >= 0) { ctx.strokeStyle = 'rgba(255,250,220,0.95)'; ctx.stroke(MAP.paths[hover]); }
+  if (UI.sel !== null) { ctx.strokeStyle = '#d9b448'; ctx.lineWidth = 3 / cam.z; ctx.stroke(MAP.paths[UI.sel]); }
+  ctx.restore();
+  // state labels and arms (screen space, crisp)
+  const groups = {};
+  for (const p of s.provinces) { const g = groups[p.owner] = groups[p.owner] || { n: 0, x: 0, y: 0 }; const mp = MAP.provinces[p.id]; g.n++; g.x += mp.cx; g.y += mp.cy; }
+  for (const [id, g] of Object.entries(groups)) {
+    const so = s.states[id], isMe = id === s.player; const cap = MAP.provinces[so.capital !== undefined && s.provinces[so.capital] && s.provinces[so.capital].owner === id ? so.capital : s.provinces.find(p => p.owner === id).id];
+    const [ax, ay] = w2s(cap.cx, cap.cy);
+    const showArms = isMe || g.n >= 3 || cam.z > 1.5;
+    const aw = Math.round(Math.min(34, (isMe ? 20 : 12 + g.n * 1.2) * Math.max(0.8, Math.min(1.6, cam.z))));
+    if (showArms && ax > -40 && ax < 880 && ay > 0 && ay < 760) ctx.drawImage(armsImg(isMe ? UI.myArms() : so.arms, aw, Math.round(aw * 1.15)), ax - aw / 2, ay - aw * 0.6, aw, aw * 1.15);
+    if (g.n >= 3 || isMe || cam.z > 2.2) {
+      const [lx, ly] = w2s(g.x / g.n, g.y / g.n); const size = Math.round(Math.min(22, (isMe ? 14 : 10 + g.n * 0.8) * Math.max(0.9, Math.min(1.5, cam.z))));
+      ctx.font = `${sty === 3 ? '' : 'italic '}${size}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const label = sty === 3 ? so.name.toUpperCase() : so.name; const ly2 = Math.abs(lx - ax) + Math.abs(ly - ay) < 30 ? ly + aw * 0.75 : ly;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(245,235,210,0.85)'; ctx.strokeText(label, lx, ly2);
+      ctx.fillStyle = isMe ? '#7a1018' : ink; ctx.fillText(label, lx, ly2);
+    }
+  }
+  if (cam.z > 2.4) { ctx.font = `11px ${font}`; for (const p of s.provinces) { const [x, y] = w2s(MAP.provinces[p.id].cx, MAP.provinces[p.id].cy + 18); if (x > 0 && x < 840 && y > 50 && y < 720) { ctx.fillStyle = ink; ctx.globalAlpha = 0.75; ctx.fillText(p.name, x, y); ctx.globalAlpha = 1; } } }
+  // wars: crossed swords on the border
+  for (const w of s.me.wars) { const bp = SIM.border(s.player, w.enemy)[0]; if (bp) { const [x, y] = w2s(MAP.provinces[bp.id].cx, MAP.provinces[bp.id].cy); ART.swords(ctx, x + 14, y - 14, 7); } }
+  ctx.restore();
+  drawFrame(sty, ink, font, false);
+}
+function drawChart(s, sty, ink, font) {
+  ctx.save(); ctx.translate(MAPVIEW.x + MAPVIEW.w / 2, MAPVIEW.y + MAPVIEW.h / 2); ctx.scale(chartCam.z, chartCam.z); ctx.translate(-chartCam.x, -chartCam.y);
+  MAP.drawChart(ctx, sty); ctx.restore();
+  for (const site of SITES) {
+    const [wx, wy] = MAP.wproj(site.lon, site.lat), [x, y] = w2s(wx, wy, chartCam);
+    const c = s.me.colonies.find(c => c.site === site.id), taken = s.sitesTaken[site.id], open = !c && !taken && eraOf(s.year) >= site.era;
+    const col = c ? '#a3202b' : taken ? ((RIVAL_POWERS.find(p => p.id === taken) || {}).c || '#777') : open ? '#2a1d12' : 'rgba(60,50,40,0.35)';
+    ART.siteMark(ctx, x, y, c ? c.kind : taken ? 't' : null, col, c ? c.stage : undefined);
+    if (hoverSite === site.id || UI.siteSel === site.id || chartCam.z > 1.3) { text(site.name, x, y + 16, 12, ink, 'center', font); }
+  }
+  // the regions, named in the chart's own hand
+  const regionAt = { 'West Africa': [-8, 14], 'Southern Africa': [22, -24], 'East Africa': [42, -2], 'Indian Ocean': [70, -22], India: [79, 22], 'East Indies': [116, -12], 'China & Japan': [128, 30], Pacific: [175, -6], Caribbean: [-72, 22], 'South America': [-52, -15], 'North America': [-92, 44] };
+  ctx.font = `italic 13px ${font}`; ctx.textAlign = 'center';
+  for (const [n, [lo, la]] of Object.entries(regionAt)) { const [wx, wy] = MAP.wproj(lo, la), [x, y] = w2s(wx, wy, chartCam); ctx.fillStyle = ink; ctx.globalAlpha = 0.6; ctx.fillText(n, x, y); ctx.globalAlpha = 1; }
+}
+function drawFrame(sty, ink, font, chart) {
+  const s = SIM.get();
+  // cartouche
+  const title = chart ? (s.year < 1600 ? 'Mappa Mundi' : s.year < 1800 ? 'Carte du Monde' : 'Weltkarte') : s.year < 1500 ? 'Sacrum Romanum Imperium' : s.year < 1806 ? 'Das Heilige Römische Reich' : s.year < 1866 ? 'Der Deutsche Bund' : s.year < 1918 ? 'Mitteleuropa' : 'Mitteleuropa';
+  const cx = 700, cy = 92;
+  ctx.save();
+  if (sty < 3) {
+    ctx.fillStyle = MAP.STYLES[sty].bg; ctx.strokeStyle = sty === 0 ? '#b8892a' : ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 120, cy - 20); ctx.quadraticCurveTo(cx - 132, cy, cx - 120, cy + 20); ctx.lineTo(cx + 120, cy + 20); ctx.quadraticCurveTo(cx + 132, cy, cx + 120, cy - 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (sty === 0) { ctx.strokeStyle = '#8e1b24'; ctx.lineWidth = 1; ctx.strokeRect(cx - 112, cy - 15, 224, 30); }
+    text(title, cx, cy, 15, ink, 'center', `italic ${font}`); text(String(s.year), cx, cy + 30, 13, ink, 'center', font);
+  } else { ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(cx - 110, cy - 16, 220, 46); text(title.toUpperCase(), cx, cy - 2, 13, ink, 'center', font); text(String(s.year), cx, cy + 16, 12, ink, 'center', font); }
+  ctx.restore();
+  ART.compass(ctx, 790, 650, 26, ink, sty);
+  // the border of the map
+  ctx.save(); ctx.lineWidth = sty === 0 ? 6 : 3; ctx.strokeStyle = sty === 0 ? '#b8892a' : sty === 3 ? '#cfcac0' : ink;
+  ctx.strokeRect(MAPVIEW.x + 3, MAPVIEW.y + 3, MAPVIEW.w - 6, MAPVIEW.h - 6);
+  if (sty === 0) { ctx.lineWidth = 2; ctx.strokeStyle = '#8e1b24'; ctx.strokeRect(MAPVIEW.x + 8, MAPVIEW.y + 8, MAPVIEW.w - 16, MAPVIEW.h - 16); ctx.fillStyle = '#2d4f93'; for (let x = 20; x < 840; x += 40) { ctx.fillRect(x, MAPVIEW.y + 2, 4, 4); ctx.fillRect(x, H - 6, 4, 4); } }
+  ctx.restore();
+}
+
+// ---- Map input -----------------------------------------------------------------------------
+function toLogical(e) { return [(e.clientX - OFFX) / SCALE, (e.clientY - OFFY) / SCALE]; }
+canvas.addEventListener('pointerdown', e => { const [x, y] = toLogical(e); if (scene === 'title') { onTitleClick(); return; } if (scene !== 'play') return; drag = { x, y, cx: UI.chart ? chartCam.x : cam.x, cy: UI.chart ? chartCam.y : cam.y, moved: false }; });
+addEventListener('pointermove', e => {
+  if (scene !== 'play') return; const [x, y] = toLogical(e); const c = UI.chart ? chartCam : cam;
+  if (drag) { const dx = x - drag.x, dy = y - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; c.x = drag.cx - dx / c.z; c.y = drag.cy - dy / c.z; }
+  const tip = document.getElementById('tip');
+  if (x > MAPVIEW.w || y < MAPVIEW.y) { hover = -1; tip.style.display = 'none'; return; }
+  if (UI.chart) {
+    hoverSite = null; for (const site of SITES) { const [wx, wy] = MAP.wproj(site.lon, site.lat), [sx, sy] = w2s(wx, wy, chartCam); if (Math.hypot(sx - x, sy - y) < 10) hoverSite = site.id; }
+    if (hoverSite) { const site = SITE[hoverSite], s = SIM.get(), mine = s.me.colonies.find(c => c.site === hoverSite); tip.innerHTML = `<b>${site.name}</b><br>${site.region} · ${mine ? STAGES[mine.stage] : s.sitesTaken[hoverSite] ? 'held by ' + s.sitesTaken[hoverSite] : eraOf(s.year) >= site.era ? 'open: ' + site.kinds.split('').map(k => KIND_NAME[k]).join(', ') : 'not yet'}`; tip.style.display = 'block'; tip.style.left = (x + 14) + 'px'; tip.style.top = (y + 10) + 'px'; } else tip.style.display = 'none';
+    return;
+  }
+  const [wx, wy] = s2w(x, y); hover = MAP.provAt(wx, wy);
+  if (hover >= 0 && !drag) { const s = SIM.get(), p = s.provinces[hover], o = s.states[p.owner]; tip.innerHTML = `<b>${p.name}</b> · ${p.owner === s.player ? 'yours' : o.full}<br>${Math.round(p.pop)}k people · dev ${p.dev} · ${p.res.join(', ')}`; tip.style.display = 'block'; tip.style.left = Math.min(600, x + 14) + 'px'; tip.style.top = (y + 10) + 'px'; }
+  else tip.style.display = 'none';
+});
+addEventListener('pointerup', e => {
+  if (!drag) return; const moved = drag.moved; drag = null; if (moved || scene !== 'play') return;
+  const [x, y] = toLogical(e);
+  if (UI.chart) { if (hoverSite) { UI.siteSel = hoverSite; UI.tab = 'overseas'; UI.refresh(); } return; }
+  const [wx, wy] = s2w(x, y); const p = MAP.provAt(wx, wy); UI.sel = p >= 0 ? p : null; UI.refresh();
+});
+canvas.addEventListener('wheel', e => {
+  if (scene !== 'play') return; e.preventDefault(); const c = UI.chart ? chartCam : cam;
+  const [x, y] = toLogical(e); const [wx, wy] = s2w(x, y, c);
+  c.z = Math.max(UI.chart ? 0.5 : 0.6, Math.min(5, c.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+  const [wx2, wy2] = s2w(x, y, c); c.x += wx - wx2; c.y += wy - wy2;
+}, { passive: false });
+function clampAxis(v, half, size) { return size <= half * 2 ? size / 2 : Math.max(half, Math.min(size - half, v)); }
+function clampCam() { // the view never shows past the map's edge; zoomed fully out, the whole map fits
+  for (const [c, ww, wh] of [[cam, MAP.WW, MAP.WH], [chartCam, MAP.CW, MAP.CH]]) {
+    c.z = Math.max(Math.min(MAPVIEW.w / ww, MAPVIEW.h / wh), c.z);
+    c.x = clampAxis(c.x, MAPVIEW.w / 2 / c.z, ww); c.y = clampAxis(c.y, MAPVIEW.h / 2 / c.z, wh);
+  }
+}
+// Credits: every real coat of arms, with its Commons file, artist and licence (assets/arms.js).
+function toggleCredits(force) {
+  const el = document.getElementById('credits'), open = force !== undefined ? force : el.classList.contains('hidden');
+  if (open && !el.innerHTML) {
+    const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    const rows = STATES.filter(s => typeof ARMS_IMG !== 'undefined' && ARMS_IMG[s.id]).sort((a, b) => (a.full || a.name).localeCompare(b.full || b.name)).map(s => {
+      const m = ARMS_IMG[s.id], name = s.full || (RULERS[s.id] ? RULERS[s.id].state : s.name);
+      const lic = m.licenceUrl ? `<a href="${esc(m.licenceUrl)}" target="_blank" rel="noopener">${esc(m.licence)}</a>` : esc(m.licence);
+      return `<div class="cr"><img src="${m.src}" alt=""><div><b>${esc(name)}</b><br><a href="${esc(m.page)}" target="_blank" rel="noopener">${esc(m.file)}</a><br>by ${esc(m.artist)} · ${lic}</div></div>`;
+    }).join('');
+    el.innerHTML = `<button class="x" data-close="1">Close (K)</button><h2>Credits</h2>
+      <p>The map, soldiers, ships and the drawn shields are made in code for this game. The real coats of arms below come from Wikimedia Commons, resized; each keeps its own licence, and images under CC BY-SA stay under CC BY-SA. States not listed use drawn arms.</p>
+      <div class="cl">${rows}</div>`;
+    el.addEventListener('click', e => { if (e.target.dataset.close) toggleCredits(false); });
+  }
+  el.classList.toggle('hidden', !open);
+}
+window.toggleCredits = toggleCredits;
+addEventListener('keydown', e => { if (e.code === 'KeyK') toggleCredits(); else if (e.code === 'Escape' && !document.getElementById('credits').classList.contains('hidden')) toggleCredits(false); });
+function onTitleClick() { if (!document.getElementById('credits').classList.contains('hidden')) return; if (scene === 'title') { scene = 'choose'; ensureMap(); showUI(); UI.renderChoose(provCountOf); } }
+
+// ---- Scenes ------------------------------------------------------------------------------
+const scenes = {
+  figures: {
+    update(dt) { state.t += dt; },
+    draw() {
+      clear('#efe2bf');
+      text('Every battalion and ship type', W / 2, 18, 18, '#2e2116');
+      const cols = 9, cw = W / cols, ch = 112;
+      UNITS.forEach((u, i) => { const x = (i % cols) * cw + cw / 2, y = 30 + Math.floor(i / cols) * ch; ART.drawUnit(ctx, u.id, x, y + 82, 78); text(u.name, x, y + 98, 12, '#2e2116'); text('from ' + ERAS[u.era].start + ' · ' + CAT_NAME[u.cat], x, y + 109, 10.5, '#6b5a45'); });
+    },
+  },
+  title: {
+    update() { if (pressed('Enter') || pressed('Space')) onTitleClick(); if (pressed('KeyC') && hasSave()) loadSave(); },
+    draw() {
+      const g = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 760); g.addColorStop(0, '#f0e2bb'); g.addColorStop(1, '#c9b07a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#b8892a'; ctx.lineWidth = 8; ctx.strokeRect(18, 18, W - 36, H - 36); ctx.strokeStyle = '#8e1b24'; ctx.lineWidth = 2; ctx.strokeRect(30, 30, W - 60, H - 60);
+      const shields = Object.keys(RULERS).map(id => STATES.find(s => s.id === id).arms);
+      shields.forEach((a, k) => { const x = 140 + k * 91, y = 120 + Math.sin(k * 0.9) * 8; ART.drawArms(ctx, a, x - 24, y - 28, 48, 56); });
+      text(TITLE, W / 2, 270, 84, '#3b2a1a', 'center', `italic ${FONT}`);
+      text('Keep a small state alive from 1356 to the present day', W / 2, 340, 24, '#5a4630');
+      CONTROLS.forEach((c, i) => text(c, W / 2, 420 + i * 32, 18, '#4a3a2a'));
+      text('Press Enter or click to choose your ruler', W / 2, 560, 26, '#8e1b24');
+      if (hasSave()) text('C: continue your saved game', W / 2, 600, 20, '#5a4630');
+      text('A prototype. Real coats of arms from Wikimedia Commons; map, soldiers and other shields drawn in code. K: credits', W / 2, 670, 14, '#6b5a45');
+    },
+  },
+  choose: {
+    update() {
+      const n = Object.keys(RULERS).length; let ch = false;
+      if (pressed('ArrowRight')) { UI.chooseIdx = (UI.chooseIdx + 1) % n; ch = true; } if (pressed('ArrowLeft')) { UI.chooseIdx = (UI.chooseIdx + n - 1) % n; ch = true; }
+      if (pressed('ArrowDown')) { UI.chooseIdx = (UI.chooseIdx + 4) % n; ch = true; } if (pressed('ArrowUp')) { UI.chooseIdx = (UI.chooseIdx + n - 4) % n; ch = true; }
+      if (ch) UI.renderChoose(provCountOf);
+      if (pressed('Enter') || pressed('Space')) startGame(Object.keys(RULERS)[UI.chooseIdx]);
+    },
+    draw() { clear('#e9dcb6'); },
+  },
+  play: {
+    update(dt) {
+      state.t = (state.t || 0) + dt;
+      const s = SIM.get(); const modal = s.pending.length > 0;
+      for (let k = 1; k <= 9; k++) if (pressed('Digit' + k)) { if (modal) { const ev = s.pending[0]; SIM.choose(k - 1); window.GAMEHOOK.afterChoice(ev); UI.refresh(); } else { UI.tab = UI.TABS[k - 1][0]; UI.refresh(); } }
+      if (!modal && (pressed('Space') || pressed('Enter'))) endYear();
+      if (pressed('KeyA')) { autoOn = !autoOn; autoT = 0; UI.renderTop(); }
+      if (pressed('KeyO')) { UI.chart = !UI.chart; UI.refresh(); }
+      const c = UI.chart ? chartCam : cam, sp = 420 / c.z * dt;
+      if (down.has('ArrowLeft')) c.x -= sp; if (down.has('ArrowRight')) c.x += sp; if (down.has('ArrowUp')) c.y -= sp; if (down.has('ArrowDown')) c.y += sp;
+      if (pressed('Equal') || pressed('NumpadAdd')) window.GAMEHOOK.zoom(1.25); if (pressed('Minus') || pressed('NumpadSubtract')) window.GAMEHOOK.zoom(0.8);
+      clampCam();
+      if (autoOn && !modal) { autoT++; if (autoT >= tune.autoYearSteps) { autoT = 0; endYear(); if (stopAuto()) { autoOn = false; UI.renderTop(); } } }
+      const ui = document.getElementById('ui'), sty = mapStyleOf(s.year); if (!ui.classList.contains('s' + sty)) { ui.className = 's' + sty; }
+    },
+    draw() { clear('#1d1712'); drawMap(); },
+  },
+  over: {
+    update() { if (pressed('Enter')) window.GAMEHOOK.restart(); },
+    draw() { clear('#1d1712'); drawMap(); },
+  },
+};
+
+// ---- Loop: fixed step, frame time clamped ---------------------------------------------
+function step() {
+  if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
+  scenes[scene].update(STEP); hit.clear();
+}
+let last, acc = 0, ALPHA = 1;
+function tick() {
+  const now = clock.now();
+  acc += Math.min(now - last, 0.25); last = now;
+  while (acc >= STEP) { step(); acc -= STEP; }
+  ALPHA = acc / STEP;
+  drawFrame2();
+}
+function drawFrame2() { scenes[scene].draw(); }
+function frame() { tick(); requestAnimationFrame(frame); }
+function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
+
+// ---- What a check can read and drive (?manual=1 stops the loop; players never see it) ----
+window.game = {
+  get scene() { return scene; },
+  get state() { return state; },
+  press(code) { hit.add(code); },
+  hold(code, on) { on ? down.add(code) : down.delete(code); },
+  get events() { return events; },
+  step(n = 1, draw = true, alpha = 1) {
+    for (let i = 0; i < n; i++) step();
+    if (draw) { ALPHA = alpha; drawFrame2(); }
+  },
+};
+
+reset();
+UI.init();
+scene = params.get('scene') || 'title';
+if (params.get('credits')) setTimeout(() => toggleCredits(true), 300); // check-only: open the credits
+if (scene === 'play') {
+  startGame(params.get('ruler') || 'lux');
+  // for checks only: ?skip=N plays N years with the first safe choice, ?chart=1 opens the overseas chart ?observe=1 keeps the player out of wars so later maps can be seen
+  const s = SIM.get();
+  for (let n = Number(params.get('skip')) || 0; n > 0 && !s.over; n--) {
+    for (const t of SIM.activeTasks()) if (!SIM.covers(t.id)) SIM.foundMinistry(t.id, SIM.candidates(99)[0]);
+    for (const m of s.me.ministries) if (!m.minister) SIM.appoint(m.id, SIM.candidates(m.id)[0]);
+    const def = s.me.ministries.find(m => m.tasks.includes('defence'));
+    if (def && s.me.ledger.net > SIM.upkeep(SIM.available(false).filter(u => u.cat === 'inf').pop().id)) { const f = s.me.forces.find(x => x.min === def.id); SIM.raise(def.id, SIM.available(false).filter(u => u.cat === 'inf').pop().id, f && f.id); }
+    for (const w of s.me.wars) if (w.score < -40) SIM.offerPeace(w, 'pay');
+    if (params.get("observe")) { s.me.peaceUntil = s.year + 5; s.me.wars = []; s.over = null; }
+    SIM.endYear();
+    for (let k = 0; k < 20 && s.pending.length; k++) { const v = SIM.eventView(s.pending[0]); let c = v.choices.findIndex(x => x.ok !== false && !/GAME OVER|Cede/.test((x.hint || '') + x.label)); SIM.choose(c < 0 ? 0 : c); }
+  }
+  console.log('skip', s.year, 'wars', s.me.wars.length, 'provinces', SIM.mine().length);
+  if (params.get('chart') === '1') UI.chart = true;
+  if (params.get('tab')) UI.tab = params.get('tab'); // check-only: open a side tab
+  if (params.get('attack')) { const nb = SIM.neighbours(s.player).filter(id => s.states[id].alive && !s.me.alliances.includes(id)); const al = SIM.neighbours(s.player).filter(id => s.states[id].alive && !nb.slice(0, 1).includes(id)).slice(0, 2); al.forEach(id => { if (!s.me.alliances.includes(id)) s.me.alliances.push(id); s.states[id].rel = 45; }); SIM.startWar(nb[0], 'them', 'claim'); } // check-only: a neighbour declares war, two allies to call
+  if (params.get('son')) { const r = SIM.ruler(); for (let k = 0; k < 2; k++) { const p = { id: s.nextId++, name: ['Engelbert', 'Gerlach'][k], sex: 'm', born: s.year - 22 + k * 3, alive: true, spouse: null, parent: r.id }; s.me.family.push(p); } if (params.get('son') === '2') { const ri = SIM.releaseInfo(); console.log('release', SIM.release(ri.sons[0].id, [ri.provs[0].id]), ri.provs[0].name, JSON.stringify(Object.values(s.states).filter(x => x.cadet).map(x => [x.full, x.color, x.alive, SIM.provsOf(x.id).length]))); } } // check-only: two grown sons (son=2 also releases a province)
+  if (s.over) scene = 'over';
+  SIM.dirty = true; UI.refresh(); UI.renderEnd();
+}
+if (scene === 'choose') { ensureMap(); UI.renderChoose(provCountOf); }
+showUI();
+last = clock.now();
+if (params.get('manual') === '1') drawFrame2();
+else { requestAnimationFrame(frame); setInterval(timer, 50); }
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "kleinstaaterei",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kleinstaaterei: keep a small state of the Holy Roman Empire alive from 1356 to today. A browser game served as static files.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "license": "UNLICENSED"
+}

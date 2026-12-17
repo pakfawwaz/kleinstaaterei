@@ -1,0 +1,5 @@
+{
+  "name": "Kleinstaaterei",
+  "description": "Keep a small state of the Holy Roman Empire alive from 1356 to today.",
+  "buildpacks": [{ "url": "heroku/nodejs" }]
+}
