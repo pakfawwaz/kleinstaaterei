@@ -189,7 +189,7 @@ const STATES = [
   { id: 'pol', name: 'Poland', full: 'Kingdom of Poland', house: 'Piast', lon: 19.94, lat: 50.06, size: 0, kind: 'crown', lean: 'diplomat', major: true, foreign: true, offmap: true, men: 16000, arms: { f: 'g', c: 'eagle', cc: 'a' }, lang: 'pl' },
   { id: 'hun', name: 'Hungary', full: 'Kingdom of Hungary', house: 'Anjou-Hungary', lon: 19.04, lat: 47.5, size: 0, kind: 'crown', lean: 'warlike', major: true, foreign: true, offmap: true, men: 16000, arms: { f: 'g', d: 'barry', d2: 'a' }, lang: 'hu' },
   { id: 'swe', name: 'Sweden', full: 'Kingdom of Sweden', house: 'Bjälbo', lon: 18.07, lat: 59.33, size: 0, kind: 'crown', lean: 'warlike', major: true, foreign: true, offmap: true, men: 8000, arms: { f: 'z', c: 'crossp', cc: 'o' }, lang: 'de' },
-  { id: 'rus', name: 'Russia', full: 'Novgorod and Pskov', house: 'Rurikids', lon: 30.3, lat: 59.9, size: 0, kind: 'crown', lean: 'warlike', major: true, foreign: true, offmap: true, men: 10000, arms: { f: 'g', c: 'eagle', cc: 'o' }, lang: 'de' },
+  { id: 'rus', name: 'Novgorod', full: 'Republic of Novgorod', house: 'Rurikids', lon: 30.3, lat: 59.9, size: 0, kind: 'crown', lean: 'warlike', major: true, foreign: true, offmap: true, men: 10000, arms: { f: 'g', c: 'eagle', cc: 'o' }, lang: 'de' },
 ];
 // how an outside power's army grows by age
 // how far an AI state may grow, as a multiple of its base limit in config, by era
@@ -456,9 +456,9 @@ const SITE = Object.fromEntries(SITES.map(s => [s.id, s]));
 const KIND_NAME = { t: 'Trade post', p: 'Port city', s: 'Settler colony' };
 const STAGES = ['Colony', 'Crown Colony', 'Protectorate', 'Dominion', 'Vassal State'];
 const RIVAL_POWERS = [
-  { id: 'Portugal', from: 1490, c: '#3d7a3d' }, { id: 'Spain', from: 1500, c: '#c9a227' }, { id: 'the Dutch', from: 1595, c: '#d0702a' },
-  { id: 'England', from: 1600, c: '#a33' }, { id: 'France', from: 1620, c: '#2d4f93' }, { id: 'Denmark', from: 1620, c: '#8a2433' },
-  { id: 'Sweden', from: 1640, c: '#3a6db0' }, { id: 'Prussia', from: 1690, c: '#444' }, { id: 'Belgium', from: 1880, c: '#b8860b' },
+  { id: 'Portugal', from: 1490, c: '#3d7a3d' }, { id: 'Spain', from: 1500, c: '#c9a227' }, { id: 'the Dutch', from: 1595, c: '#d0702a', state: 'hld', flag: 'dutchRepublic' },
+  { id: 'England', from: 1600, c: '#a33' }, { id: 'France', from: 1620, c: '#2d4f93', state: 'fra' }, { id: 'Denmark', from: 1620, c: '#8a2433', state: 'den' },
+  { id: 'Sweden', from: 1640, c: '#3a6db0', state: 'swe' }, { id: 'Prussia', from: 1690, c: '#444', state: 'bra' }, { id: 'Belgium', from: 1880, c: '#b8860b' },
 ];
 
 // ---- Geography of the Empire map (lon, lat). Seas are polygons; islands are land inside them. ----

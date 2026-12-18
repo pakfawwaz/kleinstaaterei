@@ -896,12 +896,12 @@ const SIM = (() => {
     const e = era(), alive = Object.values(st.states).filter(s => s.alive && s.id !== st.player);
     // extinctions and inheritance
     const hf = st.flags.heirless;
-    if (hf && st.year >= hf.year) { delete st.flags.heirless; if (st.states[hf.id].alive && st.me.ties.includes(hf.id)) { log('death', `The last count of ${st.states[hf.id].name} has died without a son.`, 'court', true); queue('inherit', { from: hf.id }); } }
+    if (hf && st.year >= hf.year) { delete st.flags.heirless; if (st.states[hf.id].alive && st.me.ties.includes(hf.id) && !S.foreignCrown(st.states[hf.id])) { log('death', `The last count of ${st.states[hf.id].name} has died without a son.`, 'court', true); queue('inherit', { from: hf.id }); } }
     for (const s of alive) {
       if (!s.house || !s.alive) continue;
       const big = S.provsOf(s.id).length;
       if (R() < (big >= 4 || s.major ? tune.extinctMajor : tune.extinctMinor)) {
-        const tied = st.me.ties.includes(s.id) && !st.me.republic;
+        const tied = st.me.ties.includes(s.id) && !st.me.republic && !S.foreignCrown(s);
         if (tied && (s.cadet || R() < (big >= 5 ? 0.5 : 0.85))) { queue('inherit', { from: s.id }); }
         else {
           const nb = S.neighbours(s.id).filter(o => o !== st.player && st.states[o].alive && st.states[o].house && !st.states[o].minor && canGrow(o, big));
@@ -960,6 +960,8 @@ const SIM = (() => {
   function canGrow(id, add) { const s = st.states[id]; return !!s && S.provsOf(id).length + add <= capOf(s); }
   function shielded(s) { return (s.cadet && s.vassalOf === st.player) || st.year < 1803 && !s.outside && !s.foreign && (s.kind === 'church' || s.kind === 'city'); }
   S.capOf = capOf;
+  // a crown outside the Empire (France, Sweden, Poland...): marriages bring prestige and friendship, never its throne
+  S.foreignCrown = s => !!s && s.foreign && (s.major || s.offmap || s.kind === 'crown');
 
   // ---- The great unions of history, on their dates. A union that needs a state the player holds becomes an inheritance offer instead. ----
   const aliveId = id => st.states[id] && st.states[id].alive;
@@ -1021,11 +1023,19 @@ const SIM = (() => {
     }
     if (once('f1618', y >= 1618 && aiId('bra') && aiId('teu'))) { absorb('teu', 'bra', 'inheritance'); retitle('bra', 'Brandenburg-Prussia', 'Brandenburg-Prussia'); news('Brandenburg-Prussia', 'Duke Albert Frederick of Prussia dies without sons. His son-in-law, the Elector of Brandenburg, inherits: one prince now rules from the Elbe to the Memel.'); }
     if (once('f1629', y >= 1629)) { moveProvs(p => p.owner === 'pol' && ['liv', 'rig', 'dor', 'ose'].includes(p.orig), 'swe'); news('Swedish Livonia', 'By the truce of Altmark Gustavus Adolphus keeps Riga and Livonia: the Baltic becomes a Swedish lake.'); }
+    // The Dutch Revolt: Holland, Utrecht and Guelders, with whatever the Habsburgs hold in the north, form the Republic. If you hold Holland, there is none.
+    if (once('f1581', y >= 1581 && y < 1650 && st.player !== 'hld' && st.provinces[st.states.hld.capital].owner !== st.player)) {
+      const n = revive('hld', (p, m) => (p.owner === 'brb' || p.owner === 'aut' || ['hld', 'utr', 'gel'].includes(p.orig)) && m.lat > 51.45 && m.lon < 7.0 && !['kle', 'ben'].includes(p.orig), 'Republic of the Seven United Provinces', 'the Dutch Republic');
+      if (n) {
+        const s = st.states.hld; s.kind = 'republic'; s.house = null; st.flags.dutchRepublic = true;
+        news('The Dutch Revolt', 'By the Act of Abjuration the northern provinces of the Netherlands renounce Philip II of Spain and form the Republic of the Seven United Provinces. Amsterdam turns to the sea.');
+      }
+    }
     if (once('f1648', y >= 1648)) {
       for (const id of ['swi']) if (aiId(id)) { st.states[id].foreign = true; }
-      if (st.player !== 'hld') revive('hld', (p, m) => p.owner === 'brb' && m.lat > 51.45, 'Dutch Republic', 'the Dutch Republic');
-      if (aiId('hld')) st.states.hld.foreign = true;
-      news('Westphalia: two states leave the Empire', 'The Peace of Westphalia recognises the Swiss Confederation and the Dutch Republic as sovereign states outside the Empire.');
+      const dutch = st.flags.dutchRepublic && aiId('hld');
+      if (dutch) st.states.hld.foreign = true;
+      news(dutch ? 'Westphalia: two states leave the Empire' : 'Westphalia: the Swiss leave the Empire', dutch ? 'The Peace of Westphalia recognises the Swiss Confederation and the Dutch Republic as sovereign states outside the Empire.' : 'The Peace of Westphalia recognises the Swiss Confederation as a sovereign state outside the Empire.');
     }
     if (once('f1701', y >= 1701)) { /* the crown itself is set in renameAI */ }
     if (once('f1720', y >= 1720 && aliveId('sav'))) { retitle('sav', 'Kingdom of Sardinia', 'Sardinia-Savoy'); if (st.player === 'sav') st.me.titleRank = 'King'; news('The Kingdom of Sardinia', 'By the Treaty of The Hague the Duke of Savoy trades Sicily for Sardinia and keeps the royal crown.'); }
@@ -1065,7 +1075,28 @@ const SIM = (() => {
       news('The Baltic states return', 'The Soviet Union collapses. Estonia and Latvia are free again.');
     }
   }
+  // Guardrail: outside the dated events of history, no AI state may swallow a great power, nor grow past its era's size by
+  // taking a whole state. A great house that dies out passes to a cousin line instead (Habsburg, Hohenzollern and Wittelsbach all had them).
+  let scripted = false;
+  function blocked(victim, taker) {
+    if (scripted || taker === st.player) return false;
+    const v = st.states[victim], t = st.states[taker];
+    return (v.major && !t.offmap) || !canGrow(taker, S.provsOf(victim).length);
+  }
+  function cousinLine(id) {
+    const s = st.states[id], old = s.house || s.name;
+    s.house = pick(SURNAMES).replace(/^von /, '');
+    if (S.neighbours(st.player).includes(id) || s.major) log('diplo', `The main line of ${s.full} has died out; a cousin line, the House of ${s.house}, succeeds.`, 'diplomacy');
+  }
+  // a state whose line is gone passes to a neighbour that may take it, or else to a cousin line
+  function passOn(id) {
+    const s = st.states[id];
+    const nb = s.major ? [] : S.neighbours(id).filter(o => o !== st.player && st.states[o].alive && !st.states[o].offmap && !blocked(id, o));
+    if (nb.length) absorb(id, nb.sort((a, b) => S.provsOf(a).length - S.provsOf(b).length)[0], 'inheritance'); else cousinLine(id);
+  }
+  S.passOn = passOn;
   function absorb(victim, taker, how) {
+    if (blocked(victim, taker)) { if (st.states[victim].house) cousinLine(victim); return false; }
     for (const p of S.provsOf(victim)) p.owner = taker;
     st.states[victim].alive = false; S.dirty = true;
     if (st.me.alliances.includes(victim)) st.me.alliances = st.me.alliances.filter(a => a !== victim);
@@ -1086,6 +1117,9 @@ const SIM = (() => {
     if (y === 1804) set('fra', 'French Empire');
     if (y === 1815) set('fra', 'Kingdom of France');
     if (y === 1871) set('fra', 'French Republic');
+    // Russia by era (checked every year, so an old save catches up)
+    const rus = [[1991, 'Russian Federation', 'Russia'], [1922, 'Soviet Union', 'the Soviet Union'], [1917, 'Soviet Russia', 'Russia'], [1721, 'Russian Empire', 'Russia'], [1547, 'Tsardom of Russia', 'Russia'], [1478, 'Grand Duchy of Moscow', 'Muscovy'], [0, 'Republic of Novgorod', 'Novgorod']].find(r => y >= r[0]);
+    set('rus', rus[1], rus[2]);
   }
 
   // ---------------------------------------------------------------- colonies
@@ -1093,7 +1127,7 @@ const SIM = (() => {
     const me = st.me, e = era();
     for (const s of SITES) {
       if (st.sitesTaken[s.id] || me.colonies.some(c => c.site === s.id) || e < s.era) continue;
-      const powers = RIVAL_POWERS.filter(p => p.from <= st.year);
+      const powers = RIVAL_POWERS.filter(p => p.from <= st.year && (!p.state || (aiId(p.state) && (!p.flag || st.flags[p.flag]))));
       if (powers.length && R() < tune.colonyRival * (e >= 4 ? 2 : 1)) { st.sitesTaken[s.id] = pick(powers).id; }
     }
     const colTask = S.covers('colonies'), marFit = me.forces.some(f => S.fits(f) && f.bns.some(b => UNIT[b.t].cat === 'mar') && me.ministries.find(m => m.id === f.min).tasks.includes('colonies'));
@@ -1135,7 +1169,7 @@ const SIM = (() => {
     }
     if (e <= 2 && R() < 0.035) plague();
     if (R() < 0.03) queue('harvest');
-    foundings(y);
+    scripted = true; try { foundings(y); } finally { scripted = false; }
     if (once('hussites', y >= 1420 && lonOf() > 11)) queue('hussites');
     if (once('reform', y >= 1495)) queue('reform');
     if (once('reformation', y >= 1525)) queue('reformation');
@@ -1145,12 +1179,12 @@ const SIM = (() => {
     if (once('reunions', y >= 1680 && lonOf() < 8.8 && st.states.fra.alive)) queue('reunions');
     if (once('prussia', y >= 1740)) { log('diplo', 'Prussia rises: its armies are drilled to a fearsome edge.', 'diplomacy'); }
     if (once('revolutionwar', y >= 1793 && lonOf() < 9.5)) queue('revolutionwar');
-    if (once('mediatisation', y >= 1803)) { mediatiseAI(); queue('mediatisation'); }
+    if (once('mediatisation', y >= 1803)) { scripted = true; mediatiseAI(); scripted = false; queue('mediatisation'); }
     if (once('empireEnd', y >= 1806)) queue('empireEnd');
     if (once('congress', y >= 1815)) queue('congress');
     if (once('y1848', y >= 1848)) queue('y1848');
     if (once('y1866', y >= 1866)) queue('y1866');
-    if (once('y1871', y >= 1871)) { unifyAI(); queue('y1871'); }
+    if (once('y1871', y >= 1871)) { scripted = true; unifyAI(); scripted = false; queue('y1871'); }
     if (once('y1914', y >= 1914)) queue('y1914');
     if (once('y1918', y >= 1918)) queue('y1918');
     if (once('y1934', y >= 1934)) queue('y1934');
@@ -1226,7 +1260,7 @@ const SIM = (() => {
         st.states[p.from].alive = false; st.me.ties = st.me.ties.filter(t => t !== p.from);
         if (st.me.quarters.length < 3) st.me.quarters.push(s.arms); st.me.prestige += 10; hist(`inherited ${s.full}`);
         if (n >= 4) { const riv = S.neighbours(st.player).filter(o => st.states[o].alive && st.states[o].major); if (riv.length) startWar(pick(riv), 'them', 'succession'); }
-      } }, { label: 'Renounce it', hint: 'Prestige -5. Someone else takes it.', do: () => { const nb = S.neighbours(p.from).filter(o => o !== st.player && st.states[o].alive); if (nb.length) absorb(p.from, nb[0], 'inheritance'); else s.house = 'von ' + s.name; st.me.prestige -= 5; } }] }; },
+      } }, { label: 'Renounce it', hint: s.major ? 'Prestige -5. A cousin line takes the throne.' : 'Prestige -5. A neighbour or a cousin line takes it.', do: () => { passOn(p.from); st.me.prestige -= 5; } }] }; },
     extinct: p => { const s = st.states[p.claimant]; const big = S.bigEnough();
       return { title: 'The line is extinct', text: `No heir of the House of ${st.me.house} remains. By marriage, ${s.full} claims everything.${big ? ' But your state is big enough for the estates to choose.' : ' Your state is too small to resist the claim.'}`,
         choices: big ? [
